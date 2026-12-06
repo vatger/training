@@ -7,6 +7,7 @@ use App\Models\Familiarisation;
 use App\Models\Subfamiliarisation;
 use App\Services\SubfamiliarisationService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class FamiliarisationController extends Controller
@@ -18,20 +19,13 @@ class FamiliarisationController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $familiarisations = Familiarisation::with(['user', 'sector'])
-                ->get()
-                ->map(function ($fam) {
-                    return [
-                        'vatsim_id' => $fam->user->vatsim_id,
-                        'sector' => $fam->sector->name,
-                        'fir' => $fam->sector->fir,
-                    ];
-                });
+            $payload = Cache::remember(
+                'api:familiarisations:index',
+                config('moodle.familiarisations_cache_ttl', 120),
+                fn () => $this->buildPayload(),
+            );
 
-            return response()->json([
-                'data' => $familiarisations,
-                'subfamiliarisation_qualifications' => $this->getSubfamiliarisationQualifications(),
-            ], 200);
+            return response()->json($payload, 200);
 
         } catch (\Exception $e) {
             Log::error('Failed to retrieve familiarisations', [
@@ -42,6 +36,23 @@ class FamiliarisationController extends Controller
                 'error' => 'Failed to retrieve familiarisations',
             ], 500);
         }
+    }
+
+    private function buildPayload(): array
+    {
+        $familiarisations = Familiarisation::with(['user', 'sector'])
+            ->get()
+            ->map(fn ($fam) => [
+                'vatsim_id' => $fam->user->vatsim_id,
+                'sector' => $fam->sector->name,
+                'fir' => $fam->sector->fir,
+            ])
+            ->all();
+
+        return [
+            'data' => $familiarisations,
+            'subfamiliarisation_qualifications' => $this->getSubfamiliarisationQualifications(),
+        ];
     }
 
     private function getSubfamiliarisationQualifications(): array

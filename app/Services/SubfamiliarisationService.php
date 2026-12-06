@@ -45,8 +45,8 @@ class SubfamiliarisationService
             return false;
         }
 
-        return $this->hasCompletedMoodleRequirements($user, $subfamiliarisation)
-            && $this->hasCompletedPracticalSession($user, $subfamiliarisation);
+        return $this->hasCompletedPracticalSession($user, $subfamiliarisation)
+            && $this->hasCompletedMoodleRequirements($user, $subfamiliarisation);
     }
 
     public function isQualifiedForCombinedControl(User $user, Subfamiliarisation $subfamiliarisation): bool

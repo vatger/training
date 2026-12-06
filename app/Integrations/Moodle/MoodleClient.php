@@ -76,6 +76,8 @@ class MoodleClient implements MoodleClientInterface
                 'status' => $response->status(),
             ]);
 
+            Cache::put($cacheKey, false, config('moodle.failure_cache_ttl', 30));
+
             return false;
         } catch (\Exception $e) {
             Log::error('Error checking Moodle course completion', [
@@ -83,6 +85,8 @@ class MoodleClient implements MoodleClientInterface
                 'course_id' => $courseId,
                 'error' => $e->getMessage(),
             ]);
+
+            Cache::put($cacheKey, false, config('moodle.failure_cache_ttl', 30));
 
             return false;
         }
