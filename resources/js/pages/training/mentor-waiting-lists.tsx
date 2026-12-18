@@ -1,5 +1,14 @@
 import { Head, Link, router } from "@inertiajs/react"
-import { Clock, Eye, MessageSquare, Play, Search, Users, X } from "lucide-react"
+import {
+	Clock,
+	Eye,
+	MessageSquare,
+	Play,
+	Search,
+	Trash2,
+	Users,
+	X,
+} from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
@@ -70,6 +79,7 @@ interface Course {
 	position: string
 	position_display: string
 	waiting_count: number
+	can_remove_entries: boolean
 	waiting_list: WaitingListEntry[]
 }
 
@@ -104,6 +114,53 @@ export default function MentorWaitingLists({ courses, config }: PageProps) {
 	const [entryToStart, setEntryToStart] = useState<WaitingListEntry | null>(
 		null,
 	)
+
+	const [entryToRemove, setEntryToRemove] = useState<WaitingListEntry | null>(
+		null,
+	)
+	const [removeReason, setRemoveReason] = useState("")
+
+	const handleConfirmRemoveEntry = () => {
+		if (!entryToRemove || isLoading || !selectedCourse) return
+
+		setIsLoading(true)
+
+		const savedEntry = entryToRemove
+		const originalCourse = selectedCourse
+		const updatedWaitingList = selectedCourse.waiting_list.filter(
+			(entry) => entry.id !== savedEntry.id,
+		)
+
+		setSelectedCourse({
+			...selectedCourse,
+			waiting_list: updatedWaitingList,
+			waiting_count: updatedWaitingList.length,
+		})
+		setEntryToRemove(null)
+
+		router.delete(`/waiting-lists/${savedEntry.id}`, {
+			data: { reason: removeReason || null },
+			preserveState: true,
+			preserveScroll: true,
+			onSuccess: () => {
+				toast.success(`${savedEntry.name} removed from the waiting list`)
+			},
+			onError: (errors) => {
+				setSelectedCourse(originalCourse)
+				const errorMessage =
+					Object.values(errors).flat()[0] || "Failed to remove entry"
+				toast.error(
+					typeof errorMessage === "string"
+						? errorMessage
+						: "Failed to remove entry",
+				)
+			},
+			onFinish: () => {
+				setIsLoading(false)
+				setRemoveReason("")
+			},
+		})
+	}
 
 	const handleStartTrainingClick = (entry: WaitingListEntry) => {
 		setEntryToStart(entry)
@@ -479,6 +536,27 @@ export default function MentorWaitingLists({ courses, config }: PageProps) {
 																							<p>Edit remarks</p>
 																						</TooltipContent>
 																					</Tooltip>
+																					{course.can_remove_entries && (
+																						<Tooltip>
+																							<TooltipTrigger asChild>
+																								<div>
+																									<Button
+																										onClick={() => {
+																											setSelectedCourse(course)
+																											setEntryToRemove(entry)
+																										}}
+																										size="sm"
+																										variant="outline"
+																									>
+																										<Trash2 className="h-4 w-4" />
+																									</Button>
+																								</div>
+																							</TooltipTrigger>
+																							<TooltipContent side="top">
+																								<p>Remove from waiting list</p>
+																							</TooltipContent>
+																						</Tooltip>
+																					)}
 																				</TooltipProvider>
 																			</div>
 																		</CardContent>
@@ -678,6 +756,31 @@ export default function MentorWaitingLists({ courses, config }: PageProps) {
 																								<p>Edit remarks</p>
 																							</TooltipContent>
 																						</Tooltip>
+																						{course.can_remove_entries && (
+																							<Tooltip>
+																								<TooltipTrigger asChild>
+																									<div>
+																										<Button
+																											onClick={() => {
+																												setSelectedCourse(
+																													course,
+																												)
+																												setEntryToRemove(entry)
+																											}}
+																											size="sm"
+																											variant="outline"
+																										>
+																											<Trash2 className="h-4 w-4" />
+																										</Button>
+																									</div>
+																								</TooltipTrigger>
+																								<TooltipContent side="top">
+																									<p>
+																										Remove from waiting list
+																									</p>
+																								</TooltipContent>
+																							</Tooltip>
+																						)}
 																					</TooltipProvider>
 																				</div>
 																			</TableCell>
@@ -734,6 +837,52 @@ export default function MentorWaitingLists({ courses, config }: PageProps) {
 						</Button>
 						<Button disabled={isLoading} onClick={handleConfirmStartTraining}>
 							{isLoading ? "Starting..." : "Start Training"}
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+
+			<Dialog
+				onOpenChange={(open) => {
+					if (!open) {
+						setEntryToRemove(null)
+						setRemoveReason("")
+					}
+				}}
+				open={entryToRemove !== null}
+			>
+				<DialogContent className="gap-6">
+					<DialogHeader>
+						<DialogTitle>Remove from Waiting List</DialogTitle>
+						<DialogDescription>
+							Remove <span className="font-medium">{entryToRemove?.name}</span>{" "}
+							from this waiting list, e.g. because they did not respond or are
+							inactive. This action is logged.
+						</DialogDescription>
+					</DialogHeader>
+					<Textarea
+						onChange={(e) => setRemoveReason(e.target.value)}
+						placeholder="Reason (optional)"
+						rows={3}
+						value={removeReason}
+					/>
+					<DialogFooter>
+						<Button
+							disabled={isLoading}
+							onClick={() => {
+								setEntryToRemove(null)
+								setRemoveReason("")
+							}}
+							variant="outline"
+						>
+							Cancel
+						</Button>
+						<Button
+							disabled={isLoading}
+							onClick={handleConfirmRemoveEntry}
+							variant="destructive"
+						>
+							{isLoading ? "Removing..." : "Remove"}
 						</Button>
 					</DialogFooter>
 				</DialogContent>

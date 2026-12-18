@@ -79,6 +79,7 @@ class MentorManagementController extends Controller
                 'is_on_waiting_list' => $isOnWaitingList,
                 'waiting_list_joined_at' => $waitingEntry?->date_added?->format('Y-m-d H:i:s'),
                 'waiting_list_activity' => $waitingEntry?->activity,
+                'waiting_list_position' => $this->visiblePosition($course, $waitingEntry),
                 'can_join' => $canJoin,
                 'join_error' => $joinError ?: null,
             ];
@@ -88,22 +89,29 @@ class MentorManagementController extends Controller
             ->whereHas('course', fn ($q) => $q->where('type', 'RTG'))
             ->exists();
 
-        $userHasActiveEdmtCourse = WaitingListEntry::where('user_id', $user->id)
-            ->whereHas('course', fn ($q) => $q->where('type', 'EDMT'))
-            ->exists();
-
-        $userHasActiveFamCourse = WaitingListEntry::where('user_id', $user->id)
-            ->whereHas('course', fn ($q) => $q->where('type', 'FAM'))
-            ->exists();
-
         return Inertia::render('training/courses', [
             'courses' => $courses->values(),
             'moodleSignedUp' => $moodleSignedUp,
             'userHasActiveRtgCourse' => $userHasActiveRtgCourse,
-            'userHasActiveEdmtCourse' => $userHasActiveEdmtCourse,
-            'userHasActiveFamCourse' => $userHasActiveFamCourse,
+            'endorsementWaitingListLimit' => $user->getEndorsementWaitingListLimit(),
             'rtgRatingPending' => $rtgRatingPending,
         ]);
+    }
+
+    /**
+     * Rating course positions are only visible once the activity requirement is met.
+     */
+    private function visiblePosition(Course $course, ?WaitingListEntry $entry): ?int
+    {
+        if (! $entry) {
+            return null;
+        }
+
+        if ($course->type === 'RTG' && $course->position !== 'CTR' && $entry->activity < config('services.training.min_activity', 10)) {
+            return null;
+        }
+
+        return $entry->position_in_queue;
     }
 
     public function toggleWaitingList(Request $request, Course $course)

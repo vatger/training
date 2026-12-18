@@ -57,6 +57,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/manage', [WaitingListController::class, 'mentorView'])->name('manage');
         Route::post('/{entry}/start-training', [WaitingListController::class, 'startTraining'])->name('start-training');
         Route::post('/update-remarks', [WaitingListController::class, 'updateRemarks'])->name('update-remarks');
+        Route::delete('/{entry}', [WaitingListController::class, 'removeEntry'])->name('remove-entry');
     });
 
     Route::prefix('familiarisations')->name('familiarisations.')->group(function () {

@@ -57,6 +57,7 @@ export interface Course {
 	is_on_waiting_list: boolean
 	waiting_list_joined_at?: string
 	waiting_list_activity?: number
+	waiting_list_position?: number | null
 	can_join: boolean
 	join_error?: string
 	moodle_completed?: boolean
@@ -66,8 +67,7 @@ interface PageProps {
 	courses: Course[]
 	moodleSignedUp: boolean
 	userHasActiveRtgCourse: boolean
-	userHasActiveEdmtCourse: boolean
-	userHasActiveFamCourse: boolean
+	endorsementWaitingListLimit: number
 	rtgRatingPending: boolean
 	error?: string
 }
@@ -76,8 +76,7 @@ export default function Courses({
 	courses: initialCourses = [],
 	moodleSignedUp = false,
 	userHasActiveRtgCourse = false,
-	userHasActiveEdmtCourse = false,
-	userHasActiveFamCourse = false,
+	endorsementWaitingListLimit = 1,
 	rtgRatingPending = false,
 	error,
 }: PageProps) {
@@ -100,19 +99,14 @@ export default function Courses({
 		return userHasActiveRtgCourse || hasRtgFromWaitingList
 	}, [userHasActiveRtgCourse, courses])
 
-	const currentUserHasActiveEdmtCourse = useMemo(() => {
-		const hasEdmtFromWaitingList = courses.some(
-			(course) => course.type === "EDMT" && course.is_on_waiting_list,
-		)
-		return userHasActiveEdmtCourse || hasEdmtFromWaitingList
-	}, [userHasActiveEdmtCourse, courses])
-
-	const currentUserHasActiveFamCourse = useMemo(() => {
-		const hasFamFromWaitingList = courses.some(
-			(course) => course.type === "FAM" && course.is_on_waiting_list,
-		)
-		return userHasActiveFamCourse || hasFamFromWaitingList
-	}, [userHasActiveFamCourse, courses])
+	const endorsementLimitReached = useMemo(() => {
+		const count = courses.filter(
+			(course) =>
+				(course.type === "EDMT" || course.type === "FAM") &&
+				course.is_on_waiting_list,
+		).length
+		return count >= endorsementWaitingListLimit
+	}, [endorsementWaitingListLimit, courses])
 
 	const handleCourseUpdate = useCallback(
 		(courseId: number, updates: Partial<Course>) => {
@@ -151,17 +145,14 @@ export default function Courses({
 				const isNotBlockedByRtgRestriction = !(
 					course.type === "RTG" && currentUserHasActiveRtgCourse
 				)
-				const isNotBlockedByEdmtRestriction = !(
-					course.type === "EDMT" && currentUserHasActiveEdmtCourse
-				)
-				const isNotBlockedByFamRestriction = !(
-					course.type === "FAM" && currentUserHasActiveFamCourse
+				const isNotBlockedByEndorsementLimit = !(
+					(course.type === "EDMT" || course.type === "FAM") &&
+					endorsementLimitReached
 				)
 				matchesTab =
 					isActuallyAvailable &&
 					isNotBlockedByRtgRestriction &&
-					isNotBlockedByEdmtRestriction &&
-					isNotBlockedByFamRestriction
+					isNotBlockedByEndorsementLimit
 			}
 
 			return matchesSearch && matchesType && matchesFir && matchesTab
@@ -173,8 +164,7 @@ export default function Courses({
 		firFilter,
 		activeTab,
 		currentUserHasActiveRtgCourse,
-		currentUserHasActiveEdmtCourse,
-		currentUserHasActiveFamCourse,
+		endorsementLimitReached,
 	])
 
 	const clearFilters = () => {
@@ -342,11 +332,10 @@ export default function Courses({
 						{filteredCourses.map((course) => (
 							<CourseCard
 								course={course}
+								endorsementLimitReached={endorsementLimitReached}
 								key={course.id}
 								onCourseUpdate={handleCourseUpdate}
 								rtgRatingPending={rtgRatingPending}
-								userHasActiveEdmtCourse={currentUserHasActiveEdmtCourse}
-								userHasActiveFamCourse={currentUserHasActiveFamCourse}
 								userHasActiveRtgCourse={currentUserHasActiveRtgCourse}
 							/>
 						))}
@@ -354,10 +343,9 @@ export default function Courses({
 				) : (
 					<SortableCoursesTable
 						courses={filteredCourses}
+						endorsementLimitReached={endorsementLimitReached}
 						onCourseUpdate={handleCourseUpdate}
 						rtgRatingPending={rtgRatingPending}
-						userHasActiveEdmtCourse={currentUserHasActiveEdmtCourse}
-						userHasActiveFamCourse={currentUserHasActiveFamCourse}
 						userHasActiveRtgCourse={currentUserHasActiveRtgCourse}
 					/>
 				)}

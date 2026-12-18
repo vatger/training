@@ -6,6 +6,7 @@ enum ActivityAction: string
 {
     case WAITING_LIST_JOINED = 'waiting_list.joined';
     case WAITING_LIST_LEFT = 'waiting_list.left';
+    case WAITING_LIST_ENTRY_REMOVED = 'waiting_list.removed';
     case WAITING_LIST_ENTRY_CREATED = 'waitinglistentry.created';
     case WAITING_LIST_ENTRY_DELETED = 'waitinglistentry.deleted';
 
@@ -131,6 +132,7 @@ enum ActivityAction: string
         return match ($this) {
             self::WAITING_LIST_JOINED => 'Joined Waiting List',
             self::WAITING_LIST_LEFT => 'Left Waiting List',
+            self::WAITING_LIST_ENTRY_REMOVED => 'Removed from Waiting List',
             self::WAITING_LIST_ENTRY_CREATED => 'Create Waiting List Entry',
             self::WAITING_LIST_ENTRY_DELETED => 'Deleted Waiting List Entry',
 
@@ -288,6 +290,7 @@ enum ActivityAction: string
             self::CREATED => 'success',
 
             self::WAITING_LIST_LEFT,
+            self::WAITING_LIST_ENTRY_REMOVED,
             self::ENDORSEMENT_REMOVED,
             self::ENDORSEMENT_DELETED,
             self::SOLO_REMOVED,

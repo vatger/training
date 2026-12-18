@@ -17,8 +17,7 @@ interface SortableCoursesTableProps {
 	courses: Course[]
 	onCourseUpdate?: (courseId: number, updates: Partial<Course>) => void
 	userHasActiveRtgCourse?: boolean
-	userHasActiveEdmtCourse?: boolean
-	userHasActiveFamCourse?: boolean
+	endorsementLimitReached?: boolean
 	rtgRatingPending?: boolean
 }
 
@@ -87,8 +86,7 @@ export default function SortableCoursesTable({
 	courses: initialCourses,
 	onCourseUpdate,
 	userHasActiveRtgCourse = false,
-	userHasActiveEdmtCourse = false,
-	userHasActiveFamCourse = false,
+	endorsementLimitReached = false,
 	rtgRatingPending = false,
 }: SortableCoursesTableProps) {
 	const [courses, setCourses] = useState(initialCourses)
@@ -304,11 +302,10 @@ export default function SortableCoursesTable({
 									<WaitingListButton
 										className="w-full"
 										course={course}
+										endorsementLimitReached={endorsementLimitReached}
 										onCourseUpdate={handleCourseUpdate}
 										rtgRatingPending={rtgRatingPending}
 										size="sm"
-										userHasActiveEdmtCourse={userHasActiveEdmtCourse}
-										userHasActiveFamCourse={userHasActiveFamCourse}
 										userHasActiveRtgCourse={userHasActiveRtgCourse}
 									/>
 								</TableCell>

@@ -405,6 +405,18 @@ class User extends Authenticatable implements FilamentUser
         return in_array($permissionName, $this->permissionCache);
     }
 
+    /**
+     * Maximum number of endorsement/familiarisation waiting lists the user may be on at once.
+     */
+    public function getEndorsementWaitingListLimit(): int
+    {
+        return match (true) {
+            $this->rating >= 5 => 3,
+            $this->rating === 4 => 2,
+            default => 1,
+        };
+    }
+
     public function getChiefOfTrainingCourseIds(): array
     {
         if ($this->cotCourseIdsCache === null) {

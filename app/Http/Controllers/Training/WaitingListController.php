@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Training;
 
 use App\Domain\Training\Actions\StartTraining;
+use App\Domain\WaitingList\Actions\RemoveWaitingListEntry;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\User;
@@ -18,6 +19,7 @@ class WaitingListController extends Controller
 {
     public function __construct(
         private StartTraining $startTraining,
+        private RemoveWaitingListEntry $removeWaitingListEntry,
     ) {}
 
     public function mentorView(Request $request): Response
@@ -91,7 +93,7 @@ class WaitingListController extends Controller
             ->get()
             ->groupBy('course_id');
 
-        $courseData = $courses->map(function ($course) use ($waitingEntries, &$statistics) {
+        $courseData = $courses->map(function ($course) use ($waitingEntries, &$statistics, $user) {
             $entries = $waitingEntries->get($course->id, collect());
 
             $formattedEntries = $entries->map(fn ($entry) => [
@@ -117,6 +119,7 @@ class WaitingListController extends Controller
                 'position' => $course->position,
                 'position_display' => $this->getPositionDisplay($course->position),
                 'waiting_count' => $waitingCount,
+                'can_remove_entries' => $user->is_admin || $user->is_superuser || $user->isChiefOfTrainingForCourse($course->id),
                 'waiting_list' => $formattedEntries->values(),
             ];
         });
@@ -168,6 +171,27 @@ class WaitingListController extends Controller
 
             return back()->withErrors(['error' => 'An unexpected error occurred while starting training. Please try again or contact an administrator.']);
         }
+    }
+
+    public function removeEntry(Request $request, WaitingListEntry $entry)
+    {
+        $validated = $request->validate([
+            'reason' => 'nullable|string|max:500',
+        ]);
+
+        $user = $request->user();
+
+        if (! $user->is_admin && ! $user->is_superuser && ! $user->isChiefOfTrainingForCourse($entry->course_id)) {
+            return back()->withErrors(['error' => 'Only the Chief of Training of this course can remove waiting list entries.']);
+        }
+
+        [$success, $message] = $this->removeWaitingListEntry->execute($entry, $user, $validated['reason'] ?? null);
+
+        if (! $success) {
+            return back()->withErrors(['error' => $message]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function updateRemarks(Request $request)

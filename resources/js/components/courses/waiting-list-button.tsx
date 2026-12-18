@@ -19,6 +19,9 @@ import {
 } from "@/components/ui/tooltip"
 import type { Course } from "@/pages/training/courses"
 
+const ENDORSEMENT_LIMIT_MESSAGE =
+	"You have reached the maximum number of endorsement/familiarisation waiting lists for your rating"
+
 interface WaitingListButtonProps {
 	course: Course
 	onCourseUpdate?: (courseId: number, updates: Partial<Course>) => void
@@ -26,8 +29,7 @@ interface WaitingListButtonProps {
 	className?: string
 	size?: "sm" | "default" | "lg"
 	userHasActiveRtgCourse?: boolean
-	userHasActiveEdmtCourse?: boolean
-	userHasActiveFamCourse?: boolean
+	endorsementLimitReached?: boolean
 	rtgRatingPending?: boolean
 }
 
@@ -38,8 +40,7 @@ export default function WaitingListButton({
 	className = "",
 	size = "sm",
 	userHasActiveRtgCourse = false,
-	userHasActiveEdmtCourse = false,
-	userHasActiveFamCourse = false,
+	endorsementLimitReached = false,
 	rtgRatingPending = false,
 }: WaitingListButtonProps) {
 	const [isLoading, setIsLoading] = useState(false)
@@ -49,8 +50,7 @@ export default function WaitingListButton({
 	const [showLeaveConfirmation, setShowLeaveConfirmation] = useState(false)
 	const [showForumAccountNotice, setShowForumAccountNotice] = useState(false)
 
-	const isEdmtType = course.type === "EDMT"
-	const isFamType = course.type === "FAM"
+	const isEndorsementType = course.type === "EDMT" || course.type === "FAM"
 	const isGstType = course.type === "GST"
 
 	const handleJoinWaitingList = async () => {
@@ -184,13 +184,12 @@ export default function WaitingListButton({
 			return
 		}
 
-		if (isEdmtType && userHasActiveEdmtCourse && !course.is_on_waiting_list) {
-			toast.error("You can only join one endorsement course at a time")
-			return
-		}
-
-		if (isFamType && userHasActiveFamCourse && !course.is_on_waiting_list) {
-			toast.error("You can only join one familiarisation course at a time")
+		if (
+			isEndorsementType &&
+			endorsementLimitReached &&
+			!course.is_on_waiting_list
+		) {
+			toast.error(ENDORSEMENT_LIMIT_MESSAGE)
 			return
 		}
 
@@ -253,18 +252,15 @@ export default function WaitingListButton({
 		course.type === "RTG" &&
 		userHasActiveRtgCourse &&
 		!course.is_on_waiting_list
-	const isDisabledDueToEdmtRestriction =
-		isEdmtType && userHasActiveEdmtCourse && !course.is_on_waiting_list
-	const isDisabledDueToFamRestriction =
-		isFamType && userHasActiveFamCourse && !course.is_on_waiting_list
+	const isDisabledDueToEndorsementLimit =
+		isEndorsementType && endorsementLimitReached && !course.is_on_waiting_list
 	const isDisabledDueToRtgRatingPending =
 		course.type === "RTG" && rtgRatingPending && !course.is_on_waiting_list
 	const isButtonDisabled =
 		isLoading ||
 		(!course.can_join && !course.is_on_waiting_list) ||
 		isDisabledDueToRtgRestriction ||
-		isDisabledDueToEdmtRestriction ||
-		isDisabledDueToFamRestriction ||
+		isDisabledDueToEndorsementLimit ||
 		isDisabledDueToRtgRatingPending
 
 	const getTooltipError = () => {
@@ -274,11 +270,8 @@ export default function WaitingListButton({
 		if (isDisabledDueToRtgRestriction) {
 			return "You can only join one rating course at a time"
 		}
-		if (isDisabledDueToEdmtRestriction) {
-			return "You can only join one endorsement course at a time"
-		}
-		if (isDisabledDueToFamRestriction) {
-			return "You can only join one familiarisation course at a time"
+		if (isDisabledDueToEndorsementLimit) {
+			return ENDORSEMENT_LIMIT_MESSAGE
 		}
 		return course.join_error || "Cannot join this course at the moment"
 	}

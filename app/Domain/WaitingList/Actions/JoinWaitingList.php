@@ -34,12 +34,15 @@ class JoinWaitingList
             return [false, 'You are already on the waiting list for a rating course. You can only join one rating course at a time.'];
         }
 
-        if ($course->type === 'EDMT' && WaitingListEntry::whereHas('course', fn ($q) => $q->where('type', 'EDMT'))->where('user_id', $user->id)->exists()) {
-            return [false, 'You are already on the waiting list for an endorsement course. You can only join one endorsement course at a time.'];
-        }
+        if (in_array($course->type, ['EDMT', 'FAM'], true)) {
+            $limit = $user->getEndorsementWaitingListLimit();
+            $current = WaitingListEntry::whereHas('course', fn ($q) => $q->whereIn('type', ['EDMT', 'FAM']))
+                ->where('user_id', $user->id)
+                ->count();
 
-        if ($course->type === 'FAM' && WaitingListEntry::whereHas('course', fn ($q) => $q->where('type', 'FAM'))->where('user_id', $user->id)->exists()) {
-            return [false, 'You are already on the waiting list for a familiarisation course. You can only join one familiarisation course at a time.'];
+            if ($current >= $limit) {
+                return [false, "You are already on {$current} endorsement/familiarisation waiting list(s). With your current rating you can only be on {$limit} at a time."];
+            }
         }
 
         try {

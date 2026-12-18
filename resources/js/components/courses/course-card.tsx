@@ -18,8 +18,7 @@ interface CourseCardProps {
 	course: Course
 	onCourseUpdate?: (courseId: number, updates: Partial<Course>) => void
 	userHasActiveRtgCourse?: boolean
-	userHasActiveEdmtCourse?: boolean
-	userHasActiveFamCourse?: boolean
+	endorsementLimitReached?: boolean
 	rtgRatingPending?: boolean
 }
 
@@ -37,8 +36,7 @@ export default function CourseCard({
 	course: initialCourse,
 	onCourseUpdate,
 	userHasActiveRtgCourse = false,
-	userHasActiveEdmtCourse = false,
-	userHasActiveFamCourse = false,
+	endorsementLimitReached = false,
 	rtgRatingPending = false,
 }: CourseCardProps) {
 	const [course, setCourse] = useState(initialCourse)
@@ -99,6 +97,8 @@ export default function CourseCard({
 										course.waiting_list_activity !== undefined &&
 										course.waiting_list_activity !== null &&
 										` • ${formatActivityHours(course.waiting_list_activity)}h activity`}
+									{course.waiting_list_position != null &&
+										` • Position ${course.waiting_list_position}`}
 								</span>
 							</>
 						) : course.can_join ? (
@@ -120,11 +120,10 @@ export default function CourseCard({
 				<WaitingListButton
 					className="w-full transition-all duration-200"
 					course={course}
+					endorsementLimitReached={endorsementLimitReached}
 					onCourseUpdate={handleCourseUpdate}
 					rtgRatingPending={rtgRatingPending}
 					size="sm"
-					userHasActiveEdmtCourse={userHasActiveEdmtCourse}
-					userHasActiveFamCourse={userHasActiveFamCourse}
 					userHasActiveRtgCourse={userHasActiveRtgCourse}
 				/>
 			</CardFooter>

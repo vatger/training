@@ -32,6 +32,7 @@ use App\Domain\Training\Events\TraineeRemarkUpdated;
 use App\Domain\Training\Events\TraineeRemoved;
 use App\Domain\Training\Events\TraineeUnclaimed;
 use App\Domain\Training\Events\TrainingStarted;
+use App\Domain\WaitingList\Events\WaitingListEntryRemoved;
 use App\Domain\WaitingList\Events\WaitingListJoined;
 use App\Domain\WaitingList\Events\WaitingListLeft;
 use App\Listeners\LogCourseFinished;
@@ -64,6 +65,7 @@ use App\Listeners\LogTraineeUnclaimed;
 use App\Listeners\LogTrainingStarted;
 use App\Listeners\LogUserDeleted;
 use App\Listeners\LogUserRemovedFromRoster;
+use App\Listeners\LogWaitingListEntryRemoved;
 use App\Listeners\LogWaitingListJoined;
 use App\Listeners\LogWaitingListLeft;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -84,6 +86,7 @@ class EventServiceProvider extends ServiceProvider
         TraineeRemarkUpdated::class => [LogTraineeRemarkUpdated::class],
         WaitingListJoined::class => [LogWaitingListJoined::class],
         WaitingListLeft::class => [LogWaitingListLeft::class],
+        WaitingListEntryRemoved::class => [LogWaitingListEntryRemoved::class],
         SoloGranted::class => [LogSoloGranted::class],
         SoloExtended::class => [LogSoloExtended::class],
         SoloRemoved::class => [LogSoloRemoved::class],

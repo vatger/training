@@ -103,99 +103,62 @@ test('JoinWaitingList fails if user is already on waiting list for a different R
     expect($message)->toBe('You are already on the waiting list for a rating course. You can only join one rating course at a time.');
 });
 
-test('JoinWaitingList fails if user is already on an EDMT waiting list and tries to join another EDMT course', function () {
-    Event::fake();
-
-    $user = User::factory()->create(['rating' => 2, 'subdivision' => 'GER', 'last_rating_change' => now()->subDays(100)]);
-    fakeRosterWith([$user->vatsim_id]);
-
-    $courseA = Course::factory()->create(['type' => 'EDMT', 'min_rating' => 2, 'max_rating' => 3]);
-    $courseB = Course::factory()->create(['type' => 'EDMT', 'min_rating' => 2, 'max_rating' => 3]);
+function endorsementListEntry(User $user, string $type, int $minRating, int $maxRating): Course
+{
+    $course = Course::factory()->create(['type' => $type, 'min_rating' => $minRating, 'max_rating' => $maxRating]);
 
     WaitingListEntry::create([
         'user_id' => $user->id,
-        'course_id' => $courseB->id,
+        'course_id' => $course->id,
         'date_added' => now(),
         'activity' => 0,
         'hours_updated' => now(),
     ]);
 
-    [$success, $message] = app(JoinWaitingList::class)->execute($courseA, $user);
+    return $course;
+}
+
+test('JoinWaitingList limits endorsement and familiarisation lists combined by rating', function (int $rating, int $limit) {
+    Event::fake();
+
+    $user = User::factory()->create(['rating' => $rating, 'subdivision' => 'GER', 'last_rating_change' => now()->subDays(100)]);
+    fakeRosterWith([$user->vatsim_id]);
+
+    for ($i = 0; $i < $limit; $i++) {
+        endorsementListEntry($user, $i % 2 === 0 ? 'EDMT' : 'FAM', 2, 7);
+    }
+
+    $next = Course::factory()->create(['type' => 'EDMT', 'min_rating' => 2, 'max_rating' => 7]);
+
+    [$success, $message] = app(JoinWaitingList::class)->execute($next, $user);
 
     expect($success)->toBeFalse();
-    expect($message)->toBe('You are already on the waiting list for an endorsement course. You can only join one endorsement course at a time.');
-});
+    expect($message)->toContain("only be on {$limit} at a time");
+})->with([
+    'S2' => [3, 1],
+    'S3' => [4, 2],
+    'C1' => [5, 3],
+]);
 
-test('JoinWaitingList fails if user is already on a FAM waiting list and tries to join another FAM course', function () {
+test('JoinWaitingList allows another endorsement/familiarisation list while below the rating limit', function (int $rating, int $existing) {
     Event::fake();
 
-    $user = User::factory()->create(['rating' => 2, 'subdivision' => 'GER', 'last_rating_change' => now()->subDays(100)]);
+    $user = User::factory()->create(['rating' => $rating, 'subdivision' => 'GER', 'last_rating_change' => now()->subDays(100)]);
     fakeRosterWith([$user->vatsim_id]);
 
-    $courseA = Course::factory()->create(['type' => 'FAM', 'min_rating' => 2, 'max_rating' => 3]);
-    $courseB = Course::factory()->create(['type' => 'FAM', 'min_rating' => 2, 'max_rating' => 3]);
+    for ($i = 0; $i < $existing; $i++) {
+        endorsementListEntry($user, $i % 2 === 0 ? 'FAM' : 'EDMT', 2, 7);
+    }
 
-    WaitingListEntry::create([
-        'user_id' => $user->id,
-        'course_id' => $courseB->id,
-        'date_added' => now(),
-        'activity' => 0,
-        'hours_updated' => now(),
-    ]);
+    $next = Course::factory()->create(['type' => 'FAM', 'min_rating' => 2, 'max_rating' => 7]);
 
-    [$success, $message] = app(JoinWaitingList::class)->execute($courseA, $user);
-
-    expect($success)->toBeFalse();
-    expect($message)->toBe('You are already on the waiting list for a familiarisation course. You can only join one familiarisation course at a time.');
-});
-
-test('JoinWaitingList succeeds if user is already on an EDMT waiting list and joins a FAM course', function () {
-    Event::fake();
-
-    $user = User::factory()->create(['rating' => 2, 'subdivision' => 'GER', 'last_rating_change' => now()->subDays(100)]);
-    fakeRosterWith([$user->vatsim_id]);
-
-    $edmtCourse = Course::factory()->create(['type' => 'EDMT', 'min_rating' => 2, 'max_rating' => 3]);
-    $famCourse = Course::factory()->create(['type' => 'FAM', 'min_rating' => 2, 'max_rating' => 3]);
-
-    WaitingListEntry::create([
-        'user_id' => $user->id,
-        'course_id' => $edmtCourse->id,
-        'date_added' => now(),
-        'activity' => 0,
-        'hours_updated' => now(),
-    ]);
-
-    [$success, $message] = app(JoinWaitingList::class)->execute($famCourse, $user);
+    [$success] = app(JoinWaitingList::class)->execute($next, $user);
 
     expect($success)->toBeTrue();
-    expect($message)->toBe('Successfully joined waiting list.');
-    expect(WaitingListEntry::where('user_id', $user->id)->where('course_id', $famCourse->id)->exists())->toBeTrue();
-});
-
-test('JoinWaitingList succeeds if user is already on a FAM waiting list and joins an EDMT course', function () {
-    Event::fake();
-
-    $user = User::factory()->create(['rating' => 2, 'subdivision' => 'GER', 'last_rating_change' => now()->subDays(100)]);
-    fakeRosterWith([$user->vatsim_id]);
-
-    $famCourse = Course::factory()->create(['type' => 'FAM', 'min_rating' => 2, 'max_rating' => 3]);
-    $edmtCourse = Course::factory()->create(['type' => 'EDMT', 'min_rating' => 2, 'max_rating' => 3]);
-
-    WaitingListEntry::create([
-        'user_id' => $user->id,
-        'course_id' => $famCourse->id,
-        'date_added' => now(),
-        'activity' => 0,
-        'hours_updated' => now(),
-    ]);
-
-    [$success, $message] = app(JoinWaitingList::class)->execute($edmtCourse, $user);
-
-    expect($success)->toBeTrue();
-    expect($message)->toBe('Successfully joined waiting list.');
-    expect(WaitingListEntry::where('user_id', $user->id)->where('course_id', $edmtCourse->id)->exists())->toBeTrue();
-});
+})->with([
+    'S3 with one list' => [4, 1],
+    'C1 with two lists' => [5, 2],
+]);
 
 test('JoinWaitingList fails if user is restricted from joining that course type', function () {
     Event::fake();
