@@ -93,10 +93,36 @@ class CptsTable
             ->filters([
                 SelectFilter::make('course_id')
                     ->label('Course')
-                    ->relationship('course', 'name')
+                    ->relationship('course', 'name', fn ($query) => $query->where('type', '!=', 'EDMT'))
                     ->searchable()
                     ->preload()
                     ->multiple(),
+
+                SelectFilter::make('fir')
+                    ->label('FIR')
+                    ->options([
+                        'EDGG' => 'EDGG',
+                        'EDMM' => 'EDMM',
+                        'EDWW' => 'EDWW',
+                    ])
+                    ->query(function ($query, array $data) {
+                        if (filled($data['value'])) {
+                            $query->whereHas('course.mentorGroup', fn ($q) => $q->where('name', 'LIKE', "%{$data['value']}%"));
+                        }
+                    }),
+
+                SelectFilter::make('cpt_rating')
+                    ->label('CPT Rating')
+                    ->options([
+                        'TWR' => 'S2 (Tower)',
+                        'APP' => 'S3 (Approach)',
+                        'CTR' => 'C1 (Centre)',
+                    ])
+                    ->query(function ($query, array $data) {
+                        if (filled($data['value'])) {
+                            $query->whereHas('course', fn ($q) => $q->where('position', $data['value']));
+                        }
+                    }),
 
                 SelectFilter::make('trainee_id')
                     ->label('Trainee')
