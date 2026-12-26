@@ -34,7 +34,7 @@
 		"@radix-ui/react-toggle-group": "^1.2.6",
 		"@radix-ui/react-tooltip": "^1.5.1",
 		"@tailwindcss/vite": "^4.3.5",
-		"@tanstack/react-table": "^9.3.1",
+		"@tanstack/react-table": "^9.3.5",
 		"@tiptap/extension-image": "^3.35.3",
 		"@tiptap/extension-placeholder": "^3.35.3",
 		"@tiptap/react": "^3.35.3",
