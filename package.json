@@ -11,7 +11,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.8",
-		"@laravel/vite-plugin-wayfinder": "^0.1.11",
+		"@laravel/vite-plugin-wayfinder": "^0.1.15",
 		"@types/node": "^26.6.12"
 	},
 	"dependencies": {
